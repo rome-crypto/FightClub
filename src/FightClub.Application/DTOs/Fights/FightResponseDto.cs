@@ -21,6 +21,10 @@ public class FightResponseDto
 
     public int ActualRounds { get; set; }
 
+    public DateTime CreatedAt { get; set; }
+
+    public DateTime? FightDate { get; set; }
+
     public int TotalScoreA { get; set; }
 
     public int TotalScoreB { get; set; }

@@ -1,4 +1,5 @@
 ﻿using FightClub.Application.Exceptions;
+using FightClub.Domain.Exceptions;
 
 namespace FightClub.Api.Middleware;
 
@@ -23,6 +24,7 @@ public class ExceptionMiddleware(RequestDelegate next)
             {
                 NotFoundException => 404,
                 AppException => 400,
+                DomainException => 400,
                 _ => 500
             };
 

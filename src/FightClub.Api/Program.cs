@@ -1,4 +1,5 @@
 ﻿using System.Reflection;
+using System.Text.Json.Serialization;
 using FightClub.Api.Middleware;
 using FightClub.Application;
 using FightClub.Infrastructure;
@@ -15,8 +16,11 @@ public class Program
     {
         WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
-        // Controllers
-        builder.Services.AddControllers();
+        builder.Services.AddControllers()
+            .AddJsonOptions(options =>
+            {
+                options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+            });
 
         // FluentValidation
         builder.Services
@@ -102,10 +106,14 @@ public class Program
 
         app.MapHealthChecks("/health");
 
+        app.UseDefaultFiles();
+        app.UseStaticFiles();
+
         app.UseAuthentication();
         app.UseAuthorization();
 
         app.MapControllers();
+        app.MapFallbackToFile("index.html");
 
         await app.RunAsync();
     }

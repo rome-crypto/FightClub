@@ -39,7 +39,8 @@ public sealed class FightService(
 
         var fight = new Fight(
             dto.BoxerAId,
-            dto.BoxerBId, null,
+            dto.BoxerBId,
+            dto.FightDate,
             dto.Rounds);
 
 

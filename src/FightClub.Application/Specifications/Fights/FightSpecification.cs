@@ -18,6 +18,8 @@ public class FightSpecification : BaseSpecification<Fight>
 
     public FightSpecification(FightQueryDto query)
     {
+        AddInclude(x => x.Rounds);
+
         AddCriteria(x =>
             (!query.Status.HasValue || x.Status == query.Status) &&
             (!query.BoxerId.HasValue || x.BoxerAId == query.BoxerId || x.BoxerBId == query.BoxerId) &&

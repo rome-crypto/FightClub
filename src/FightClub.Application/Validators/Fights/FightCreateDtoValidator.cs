@@ -23,5 +23,10 @@ public sealed class FightCreateDtoValidator
         RuleFor(x => x.Rounds)
             .InclusiveBetween(1, 12)
             .WithMessage("Rounds must be between 1 and 12.");
+
+        RuleFor(x => x.FightDate)
+            .GreaterThan(DateTime.UtcNow)
+            .When(x => x.FightDate.HasValue)
+            .WithMessage("Fight date must be in the future.");
     }
 }
