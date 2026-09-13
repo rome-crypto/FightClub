@@ -78,10 +78,26 @@ public class BoxerService(IRepository<Boxer> repo, IMapper mapper)
         Boxer boxer = await _repository.GetByIdAsync(id, cancellationToken)
             ?? throw new NotFoundException("Boxer not found");
 
-        boxer.ChangeWeight(dto.Weight);
-        boxer.ChangeBirthDate(dto.BirthDate);
-        boxer.Rename(dto.FirstName, dto.LastName);
-        boxer.AssignTrainer(dto.TrainerId);
+        if (dto.Weight.HasValue)
+        {
+            boxer.ChangeWeight(dto.Weight.Value);
+        }
+        if (dto.BirthDate.HasValue)
+        {
+            boxer.ChangeBirthDate(dto.BirthDate.Value);
+        }
+        if (!string.IsNullOrEmpty(dto.FirstName) )
+        {
+            boxer.Rename(dto.FirstName, boxer.LastName);
+        }
+        if (!string.IsNullOrEmpty(dto.LastName)) 
+        { 
+            boxer.Rename(boxer.FirstName, dto.LastName);
+        }
+        if (dto.TrainerId.HasValue)
+        {
+            boxer.AssignTrainer(dto.TrainerId.Value);
+        }
 
         await _repository.SaveChangesAsync(cancellationToken);
     }

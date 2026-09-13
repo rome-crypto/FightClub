@@ -44,6 +44,11 @@ internal sealed class JwtProvider(IOptions<JwtOptions> options, IDateTimeProvide
             }
         }
 
+        if (string.IsNullOrEmpty(_options.SecretKey) || _options.SecretKey.Length < 32)
+        {
+            throw new InvalidOperationException("JWT SecretKey должен быть не менее 32 символов.");
+        }
+
         // SigningCredentials - ключ для подписи токена
         // Используем HMAC-SHA256 (симметричное шифрование)
         // Почему HmacSha256: быстрый, безопасный, стандарт индустрии

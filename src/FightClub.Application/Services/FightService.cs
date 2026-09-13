@@ -53,8 +53,10 @@ public sealed class FightService(
     //query
     public async Task<FightResponseDto> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
     {
+        var spec = new FightByIdWithDetailsSpecification(id);
         Fight fight = await _fightRepository
-            .GetByIdAsync(id, cancellationToken)
+            .Query(spec)
+            .FirstOrDefaultAsync(cancellationToken)
             ?? throw new NotFoundException($"Fight not found");
 
         return _mapper.Map<FightResponseDto>(fight);

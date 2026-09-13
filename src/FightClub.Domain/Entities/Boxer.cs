@@ -100,17 +100,16 @@ public class Boxer : AggregateRoot
 
     public void AssignTrainer(Guid? trainerId)
     {
-        if (trainerId.HasValue && trainerId.Value == Guid.Empty)
-        {
-            throw new DomainException("Trainer ID cannot be empty GUID");
-        }
 
         if (TrainerId == trainerId)
         {
             return;
         }
 
-        TrainerId = trainerId;
+        if (trainerId != Guid.Empty)
+        {
+            TrainerId = trainerId;
+        }
     }
 
     public void RemoveTrainer()
