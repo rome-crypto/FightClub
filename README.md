@@ -1,0 +1,58 @@
+# FightClub
+
+**Boxing simulation API** · C# · ASP.NET Core · PostgreSQL
+
+[Русская версия](#ru) · [API controllers](src/FightClub.Api/Controllers/) · [Domain tests](tests/FightClub.Domain.Tests/) · [CI](.github/workflows/ci.yml)
+
+FightClub manages boxers, trainers and bouts. A manager can schedule a fight, run a round-by-round simulation and retrieve the result through the same HTTP API.
+
+## Follow a fight through the code
+
+Start with `POST /api/fights/{id}/execute`. This path shows how the application separates access control, simulation and scoring.
+
+1. The [controller](src/FightClub.Api/Controllers/FightController.cs) checks the caller’s role and passes the fight ID to the simulation service.
+2. The [simulation service](src/FightClub.Application/Services/FightSimulationService.cs) loads the fight and both boxers, runs the rounds and saves the outcome.
+3. The [domain tests](tests/FightClub.Domain.Tests/Policies/) document how a bout ends and how Elo ratings change. The [result tests](tests/FightClub.Domain.Tests/Services/FightResultServiceTests.cs) cover the effect of a result on the participants.
+
+## API at a glance
+
+All routes below require authentication.
+
+| Request | Action | Access |
+| --- | --- | --- |
+| `GET /api/fights` | Browse a paginated list | Signed-in users |
+| `GET /api/fights/{id}` | Inspect a bout | Signed-in users |
+| `POST /api/fights` | Schedule a bout | Manager, Admin |
+| `POST /api/fights/{id}/execute` | Run the simulation | Manager, Admin |
+| `POST /api/fights/{id}/cancel` | Cancel a bout | Manager, Admin |
+| `DELETE /api/fights/{id}` | Delete a record | Admin |
+
+## Build and test
+
+Use a .NET SDK that supports the [solution format](FightClub.slnx) and the .NET 9 target. From the repository root, run the same build and test commands as CI.
+
+```sh
+dotnet restore FightClub.slnx
+dotnet build FightClub.slnx --configuration Release --no-restore
+dotnet test FightClub.slnx --configuration Release --no-build
+```
+
+To focus on the boxing rules, run `dotnet test tests/FightClub.Domain.Tests`.
+
+> Treat the bundled Compose configuration as local development data. Use fresh credentials before starting services and keep database and administration ports private.
+
+---
+
+<a id="ru"></a>
+
+## FightClub на русском
+
+Серверное приложение для учёта боксёров, тренеров и поединков. Менеджер создаёт бой и запускает симуляцию по раундам. Авторизованные пользователи могут посмотреть список боёв и подробности каждого поединка.
+
+**С чего начать знакомство с кодом**
+
+- [Контроллер](src/FightClub.Api/Controllers/FightController.cs) определяет, кто может запустить, отменить или удалить бой.
+- [Сервис симуляции](src/FightClub.Application/Services/FightSimulationService.cs) загружает участников, проводит бой и сохраняет результат.
+- [Тесты правил](tests/FightClub.Domain.Tests/Policies/) показывают, когда заканчивается поединок и как меняется рейтинг Эло.
+
+Для проверки доменной логики выполните `dotnet test tests/FightClub.Domain.Tests` из корня проекта. [Команды сборки всего решения](#build-and-test) приведены выше. Перед запуском сервисов замените пароли из примера и ограничьте доступ к портам базы данных и панели администрирования.
