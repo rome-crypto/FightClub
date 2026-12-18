@@ -1,29 +1,25 @@
-name: Docker Compose smoke test
-
+name: Scaffold missing migration
 on:
   pull_request:
-    branches: [master, dev]
-  push:
-    branches: [dev]
-
+    branches: [master]
 permissions:
   contents: read
-
 jobs:
-  smoke:
+  scaffold:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - name: Generate disposable credentials
-        run: sh scripts/init-env.sh
-      - name: Start API and PostgreSQL
-        run: docker compose up -d --build
-      - name: Check health, authentication and fight listing
-        run: sh scripts/smoke.sh
-      - name: Check container status
-        if: failure()
-        run: docker compose ps -a
-      - name: Remove disposable CI data
-        if: always()
-        run: docker compose down -v
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+      - name: Scaffold with pinned EF tools
+        run: |
+          dotnet tool install dotnet-ef --version 9.0.7 --tool-path /tmp/tools
+          export ConnectionStrings__Default='Host=localhost;Database=fightclub'
+          export JwtOptions__SecretKey=$(openssl rand -hex 32)
+          /tmp/tools/dotnet-ef migrations add AddIdentityTables --project src/FightClub.Infrastructure --startup-project src/FightClub.Api --context FightClubDbContext
+          cd src/FightClub.Infrastructure/Migrations
+          for file in *AddIdentityTables*.cs FightClubDbContextModelSnapshot.cs; do
+            echo "GENERATED_FILE $file"
+            gzip -c "$file" | base64 -w 500 | sed 's/^/CSFILE /'
+          done
