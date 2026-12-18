@@ -100,6 +100,9 @@ public class Program
             await SeedData.InitializeAsync(scope.ServiceProvider);
         }
 
+        app.UseDefaultFiles();
+        app.UseStaticFiles();
+
         app.MapHealthChecks("/health");
 
         app.UseAuthentication();

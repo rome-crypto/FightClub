@@ -15,7 +15,7 @@ sh scripts/init-env.sh
 docker compose up --build -d
 ```
 
-Open [Swagger UI](http://127.0.0.1:8080/swagger) or [health](http://127.0.0.1:8080/health). The development API applies migrations and creates `admin@fightclub.com` with the generated `ADMIN_PASSWORD` on first use. The setup script refuses to overwrite an existing `.env`.
+Open the [FightClub dashboard](http://127.0.0.1:8080/) and sign in using the local development administrator credentials. The dashboard includes roster and trainer management, scheduling, simulation, scorecards and rankings. Role-based actions follow the API permissions. Open [Swagger UI](http://127.0.0.1:8080/swagger) or [health](http://127.0.0.1:8080/health). The development API applies migrations and creates `admin@fightclub.com` with the generated `ADMIN_PASSWORD` on first use. The setup script refuses to overwrite an existing `.env`.
 
 Run `sh scripts/smoke.sh` with curl and jq to check the database, sign in and list fights. Stop with `docker compose down`. The database volume persists. Changing environment values does not rotate existing database or account passwords.
 
@@ -73,6 +73,8 @@ To focus on the boxing rules, run `dotnet test tests/FightClub.Domain.Tests`.
 <a id="ru"></a>
 
 ## FightClub на русском
+
+[Веб-интерфейс](http://127.0.0.1:8080/) доступен после запуска Compose. Войдите под локальным администратором и управляйте спортсменами, тренерами, боями и рейтингом.
 
 После [запуска](#run-locally) выполните `sh scripts/demo.sh`. Нужны curl и jq. Скрипт создаёт двух вымышленных боксёров и бой на три раунда, выводит счёт и проверяет, что повторный запуск боя не меняет статистику. Данные сохраняются в локальной БД.
 
