@@ -1,11 +1,14 @@
 ﻿using System.Reflection;
+using FightClub.Api.Demo;
 using FightClub.Api.Middleware;
 using FightClub.Application;
 using FightClub.Infrastructure;
 using FightClub.Infrastructure.Persistence;
 using FluentValidation.AspNetCore;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi.Models;
+using Npgsql;
 
 namespace FightClub.Api;
 
@@ -14,6 +17,36 @@ public class Program
     public static async Task Main(string[] args)
     {
         WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
+
+        bool demo = builder.Configuration.GetValue<bool>("Demo:Enabled");
+        if (demo && builder.Configuration["DATABASE_URL"] is { Length: > 0 } url)
+        {
+            var uri = new Uri(url);
+            string[] credentials = uri.UserInfo.Split(':', 2);
+            builder.Configuration["ConnectionStrings:Default"] = new NpgsqlConnectionStringBuilder
+            {
+                Host = uri.Host,
+                Port = uri.Port > 0 ? uri.Port : 5432,
+                Database = Uri.UnescapeDataString(uri.AbsolutePath.TrimStart('/')),
+                Username = Uri.UnescapeDataString(credentials[0]),
+                Password = Uri.UnescapeDataString(credentials[1]),
+                SslMode = uri.Query.Contains("sslmode=require", StringComparison.OrdinalIgnoreCase) ||
+                          uri.Query.Contains("sslmode=verify-full", StringComparison.OrdinalIgnoreCase)
+                    ? SslMode.VerifyFull
+                    : SslMode.Prefer
+            }.ConnectionString;
+        }
+
+        builder.Services.AddRateLimiter(options =>
+        {
+            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            options.AddFixedWindowLimiter("demo", limiter =>
+            {
+                limiter.PermitLimit = 120;
+                limiter.Window = TimeSpan.FromMinutes(1);
+                limiter.QueueLimit = 0;
+            });
+        });
 
         // Controllers
         builder.Services.AddControllers();
@@ -90,14 +123,24 @@ public class Program
         {
             app.UseSwagger();
             app.UseSwaggerUI();
+        }
 
+        if (app.Environment.IsDevelopment() || demo)
+        {
             using IServiceScope scope = app.Services.CreateScope();
 
             FightClubDbContext db = scope.ServiceProvider.GetRequiredService<FightClubDbContext>();
 
             db.Database.Migrate();
 
-            await SeedData.InitializeAsync(scope.ServiceProvider);
+            if (demo)
+            {
+                await DemoEndpoints.SeedAsync(scope.ServiceProvider);
+            }
+            else
+            {
+                await SeedData.InitializeAsync(scope.ServiceProvider);
+            }
         }
 
         app.UseDefaultFiles();
@@ -105,10 +148,34 @@ public class Program
 
         app.MapHealthChecks("/health");
 
+        if (demo)
+        {
+            app.Use(async (context, next) =>
+            {
+                if (!HttpMethods.IsGet(context.Request.Method) &&
+                    !HttpMethods.IsHead(context.Request.Method) &&
+                    !(HttpMethods.IsPost(context.Request.Method) &&
+                      (context.Request.Path == "/api/demo/session" ||
+                       context.Request.Path == "/api/demo/simulate")))
+                {
+                    context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                    await context.Response.WriteAsJsonAsync(new { error = "Public demo data is read-only." });
+                    return;
+                }
+
+                await next();
+            });
+        }
+
+        app.UseRateLimiter();
         app.UseAuthentication();
         app.UseAuthorization();
 
         app.MapControllers();
+        if (demo)
+        {
+            app.MapPublicDemo();
+        }
 
         await app.RunAsync();
     }
