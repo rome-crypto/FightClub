@@ -161,17 +161,12 @@ namespace FightClub.Infrastructure.Migrations
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
 
-                    b.Property<Guid>("UserId1")
-                        .HasColumnType("uuid");
-
                     b.HasKey("Id");
 
                     b.HasIndex("Token")
                         .IsUnique();
 
                     b.HasIndex("UserId");
-
-                    b.HasIndex("UserId1");
 
                     b.ToTable("RefreshTokens");
                 });
@@ -408,15 +403,9 @@ namespace FightClub.Infrastructure.Migrations
 
             modelBuilder.Entity("FightClub.Domain.Identity.RefreshToken", b =>
                 {
-                    b.HasOne("FightClub.Domain.Identity.User", null)
+                    b.HasOne("FightClub.Domain.Identity.User", "User")
                         .WithMany("RefreshTokens")
                         .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("FightClub.Domain.Identity.User", "User")
-                        .WithMany()
-                        .HasForeignKey("UserId1")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 

@@ -36,10 +36,5 @@ public sealed class UserConfiguration : IEntityTypeConfiguration<User>
             .WithOne()
             .HasForeignKey(ur => ur.UserId)
             .OnDelete(DeleteBehavior.Cascade); // При удалении пользователя удаляем его роли
-
-        builder.HasMany(u => u.RefreshTokens)
-            .WithOne()
-            .HasForeignKey(rt => rt.UserId)
-            .OnDelete(DeleteBehavior.Cascade); // При удалении пользователя удаляем его токены
     }
 }
