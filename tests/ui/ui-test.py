@@ -49,6 +49,7 @@ with sync_playwright() as pw:
     page.get_by_role("button", name="Overview", exact=True).click()
     expect(page.get_by_role("heading", name="Overview")).to_be_visible()
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), "Mobile layout overflow"
+    expect(page.locator("#toast")).not_to_have_class("visible", timeout=7000)
     page.screenshot(path="fightclub-mobile.png")
     page.set_viewport_size({"width": 1440, "height": 1000})
     page.screenshot(path="fightclub-dashboard.png")
