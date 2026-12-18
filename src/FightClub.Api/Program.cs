@@ -29,7 +29,11 @@ public class Program
                 Port = uri.Port > 0 ? uri.Port : 5432,
                 Database = Uri.UnescapeDataString(uri.AbsolutePath.TrimStart('/')),
                 Username = Uri.UnescapeDataString(credentials[0]),
-                Password = Uri.UnescapeDataString(credentials[1])
+                Password = Uri.UnescapeDataString(credentials[1]),
+                SslMode = uri.Query.Contains("sslmode=require", StringComparison.OrdinalIgnoreCase) ||
+                          uri.Query.Contains("sslmode=verify-full", StringComparison.OrdinalIgnoreCase)
+                    ? SslMode.VerifyFull
+                    : SslMode.Prefer
             }.ConnectionString;
         }
 
