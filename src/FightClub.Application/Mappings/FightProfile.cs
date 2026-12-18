@@ -9,7 +9,9 @@ public sealed class FightProfile : Profile
 {
     public FightProfile()
     {
-        CreateMap<Fight, FightResponseDto>();
+        CreateMap<Fight, FightResponseDto>()
+            .ForMember(d => d.TotalScoreA, o => o.MapFrom(f => f.Rounds.Sum(r => r.ScoreA)))
+            .ForMember(d => d.TotalScoreB, o => o.MapFrom(f => f.Rounds.Sum(r => r.ScoreB)));
 
         CreateMap<FightRound, RoundsDto>();
 
