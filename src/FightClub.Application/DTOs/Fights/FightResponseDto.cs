@@ -13,6 +13,7 @@ public class FightResponseDto
 
     public Guid? WinnerId { get; set; }
 
+    public DateTime? FightDate { get; set; }
     public FightStatus Status { get; set; }
 
     public FightEndType? EndType { get; set; }

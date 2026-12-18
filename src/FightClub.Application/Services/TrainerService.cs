@@ -1,5 +1,4 @@
 ﻿using AutoMapper;
-using AutoMapper.QueryableExtensions;
 using FightClub.Application.DTOs.Common;
 using FightClub.Application.DTOs.Trainers;
 using FightClub.Application.Exceptions;
@@ -56,10 +55,11 @@ public class TrainerService(
     {
         var spec = new TrainerSpecification(query);
 
-        List<TrainerResponseDto> items = await _repository
+        List<Trainer> entities = await _repository
             .Query(spec)
-            .ProjectTo<TrainerResponseDto>(_mapper.ConfigurationProvider)
             .ToListAsync(cancellationToken);
+
+        var items = _mapper.Map<List<TrainerResponseDto>>(entities);
 
         var total = await _repository
             .CountAsync(spec, cancellationToken);

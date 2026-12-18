@@ -15,11 +15,23 @@ sh scripts/init-env.sh
 docker compose up --build -d
 ```
 
-Open [Swagger UI](http://127.0.0.1:8080/swagger) or [health](http://127.0.0.1:8080/health). The development API applies migrations and creates `admin@fightclub.com` with the generated `ADMIN_PASSWORD` on first use. The setup script refuses to overwrite an existing `.env`.
+Open the [FightClub dashboard](http://127.0.0.1:8080/) and sign in using the local development administrator credentials. The dashboard includes roster and trainer management, scheduling, simulation, scorecards and rankings. Role-based actions follow the API permissions. Open [Swagger UI](http://127.0.0.1:8080/swagger) or [health](http://127.0.0.1:8080/health). The development API applies migrations and creates `admin@fightclub.com` with the generated `ADMIN_PASSWORD` on first use. The setup script refuses to overwrite an existing `.env`.
 
 Run `sh scripts/smoke.sh` with curl and jq to check the database, sign in and list fights. Stop with `docker compose down`. The database volume persists. Changing environment values does not rotate existing database or account passwords.
 
 For pgAdmin, run `docker compose --profile tools up -d` and open [localhost:5050](http://127.0.0.1:5050). Use `admin@example.org` and `PGADMIN_DEFAULT_PASSWORD`. PostgreSQL is accessible inside Compose as `db:5432`.
+
+## Try a three-round fight
+
+With the local stack running and curl and jq installed, run:
+
+```sh
+sh scripts/demo.sh
+```
+
+The script creates two fictional boxers and a fight in your local database. Each run adds new records. It prints the scorecard and each boxer's record, then verifies that executing the same fight twice cannot count a second result. The scores vary between runs.
+
+When calling `POST /api/fights` directly, pass both boxer IDs, `rounds` and a future `fightDate` with a UTC offset. Omitting the date creates a draft. The simulation can run immediately for a scheduled bout. [Architecture and design decisions](docs/architecture.md).
 
 ## Follow a fight through the code
 
@@ -61,6 +73,10 @@ To focus on the boxing rules, run `dotnet test tests/FightClub.Domain.Tests`.
 <a id="ru"></a>
 
 ## FightClub на русском
+
+[Веб-интерфейс](http://127.0.0.1:8080/) доступен после запуска Compose. Войдите под локальным администратором и управляйте спортсменами, тренерами, боями и рейтингом.
+
+После [запуска](#run-locally) выполните `sh scripts/demo.sh`. Нужны curl и jq. Скрипт создаёт двух вымышленных боксёров и бой на три раунда, выводит счёт и проверяет, что повторный запуск боя не меняет статистику. Данные сохраняются в локальной БД.
 
 Серверное приложение для учёта боксёров, тренеров и поединков. Менеджер создаёт бой и запускает симуляцию по раундам. Авторизованные пользователи могут посмотреть список боёв и подробности каждого поединка.
 

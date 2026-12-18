@@ -13,18 +13,22 @@ public class TrainerSpecification : BaseSpecification<Trainer>
         {
             ["firstname"] = x => x.FirstName,
             ["lastname"] = x => x.LastName,
-            ["age"] = x => x.Age
+            ["age"] = x => x.DateOfBirth
         };
 
     public TrainerSpecification(TrainerQueryDto query)
     {
+        DateTime today = DateTime.UtcNow.Date;
+        DateTime minBirth = today.AddYears(-(query.MaxAge ?? 100) - 1).AddDays(1);
+        DateTime maxBirth = today.AddYears(-(query.MinAge ?? 0)).AddDays(1);
+
         AddCriteria(x =>
             (string.IsNullOrWhiteSpace(query.Search) ||
             x.FirstName.Contains(query.Search) ||
             x.LastName.Contains(query.Search)) &&
 
-            (!query.MinAge.HasValue || x.Age >= query.MinAge.Value) &&
-            (!query.MaxAge.HasValue || x.Age <= query.MaxAge.Value)
+            (!query.MinAge.HasValue || x.DateOfBirth < maxBirth) &&
+            (!query.MaxAge.HasValue || x.DateOfBirth >= minBirth)
         );
 
         var sortBy = query.SortBy;
@@ -34,7 +38,7 @@ public class TrainerSpecification : BaseSpecification<Trainer>
             selector = x => x.LastName;
         }
 
-        if (query.SortOrder == SortOrder.Desc)
+        if ((query.SortOrder == SortOrder.Desc) != string.Equals(sortBy, "age", StringComparison.OrdinalIgnoreCase))
         {
             ApplyOrderByDescending(selector);
         }

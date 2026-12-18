@@ -11,8 +11,8 @@ permissions:
 
 jobs:
   smoke:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - name: Generate disposable credentials
@@ -21,6 +21,21 @@ jobs:
         run: docker compose up -d --build
       - name: Check health, authentication and fight listing
         run: sh scripts/smoke.sh
+      - name: Simulate a bout and verify persisted results
+        run: sh scripts/demo.sh
+      - name: Install browser test dependencies
+        run: |
+          python3 -m pip install playwright==1.51.0
+          python3 -m playwright install --with-deps chromium
+      - name: Verify the full interface in a browser
+        run: python3 tests/ui/ui-test.py
+      - name: Store browser screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: fightclub-ui-screenshots
+          path: |
+            fightclub-dashboard.png
+            fightclub-mobile.png
       - name: Check container status
         if: failure()
         run: |
