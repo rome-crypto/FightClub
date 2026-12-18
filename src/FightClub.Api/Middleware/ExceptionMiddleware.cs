@@ -6,9 +6,12 @@ namespace FightClub.Api.Middleware;
 /// <summary>
 /// Middleware для исключений
 /// </summary>
-public class ExceptionMiddleware(RequestDelegate next)
+public partial class ExceptionMiddleware(RequestDelegate next, ILogger<ExceptionMiddleware> logger)
 {
     private readonly RequestDelegate _next = next;
+
+    [LoggerMessage(EventId = 1, Level = LogLevel.Error, Message = "Unhandled error for request {TraceId}")]
+    private static partial void LogUnhandledError(ILogger logger, string traceId, Exception exception);
 
     public async Task InvokeAsync(HttpContext context)
     {
@@ -30,8 +33,7 @@ public class ExceptionMiddleware(RequestDelegate next)
 
             if (context.Response.StatusCode == 500)
             {
-                context.RequestServices.GetRequiredService<ILogger<ExceptionMiddleware>>()
-                    .LogError(ex, "Unhandled error for request {TraceId}", context.TraceIdentifier);
+                LogUnhandledError(logger, context.TraceIdentifier, ex);
             }
 
             await context.Response.WriteAsJsonAsync(new
