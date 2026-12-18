@@ -1,5 +1,4 @@
 ﻿using AutoMapper;
-using AutoMapper.QueryableExtensions;
 using FightClub.Application.DTOs.Boxers;
 using FightClub.Application.DTOs.Common;
 using FightClub.Application.Exceptions;
@@ -56,10 +55,11 @@ public class BoxerService(IRepository<Boxer> repo, IMapper mapper)
     {
         var spec = new BoxerSpecification(query);
 
-        List<BoxerResponseDto> items = await _repository
+        List<Boxer> entities = await _repository
             .Query(spec)
-            .ProjectTo<BoxerResponseDto>(_mapper.ConfigurationProvider)
             .ToListAsync(cancellationToken);
+
+        var items = _mapper.Map<List<BoxerResponseDto>>(entities);
 
         var total = await _repository.CountAsync(spec, cancellationToken);
 
