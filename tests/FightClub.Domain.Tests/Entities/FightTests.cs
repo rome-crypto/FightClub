@@ -136,6 +136,36 @@ public class FightTests
     }
 
     [TestMethod]
+    public void CompleteRejectsUnrelatedWinnerWithoutChangingTheFight()
+    {
+        var fight = new Fight(Guid.NewGuid(), Guid.NewGuid(), DateTime.UtcNow.AddDays(1));
+        fight.Start();
+
+        var invalid = FightOutcome.Finish(Guid.NewGuid(), FightEndType.Decision);
+        Assert.ThrowsExactly<DomainException>(() => fight.Complete(invalid));
+
+        Assert.AreEqual(FightStatus.InProgress, fight.Status);
+        Assert.IsNull(fight.WinnerId);
+        Assert.IsNull(fight.EndType);
+
+        fight.Complete(FightOutcome.Finish(fight.BoxerBId, FightEndType.Decision));
+        Assert.AreEqual(fight.BoxerBId, fight.WinnerId);
+    }
+
+    [TestMethod]
+    public void CompleteAllowsDrawWithoutWinner()
+    {
+        var fight = new Fight(Guid.NewGuid(), Guid.NewGuid(), DateTime.UtcNow.AddDays(1));
+        fight.Start();
+
+        fight.Complete(FightOutcome.Finish(null, FightEndType.Draw));
+
+        Assert.AreEqual(FightStatus.Finished, fight.Status);
+        Assert.AreEqual(FightEndType.Draw, fight.EndType);
+        Assert.IsNull(fight.WinnerId);
+    }
+
+    [TestMethod]
     public void CompleteShouldSetStatusToFinishedAndWinner()
     {
         var boxerAId = Guid.NewGuid();
