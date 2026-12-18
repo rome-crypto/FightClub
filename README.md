@@ -6,9 +6,19 @@
 
 FightClub manages boxers, trainers and bouts. A manager can schedule a fight, run a round-by-round simulation and retrieve the result through the same HTTP API.
 
+## Live Demo
+
+[Open FightClub](https://fightclub-portfolio-cv7m.onrender.com/) · [Health check](https://fightclub-portfolio-cv7m.onrender.com/health)
+
+Select **Enter public demo**, browse the fictional roster, then choose **Try a simulation**. Pick two different boxers and press **Simulate**. Compare the round scores, then reopen **Fights**: the simulation is never added to shared history.
+
+The free Render service may sleep between visits. Allow time for a cold start on the first request. No account is required.
+
 ## Public portfolio deployment
 
-[Render Blueprint](render.yaml) creates a free Docker web service and a fresh demo PostgreSQL database. The production demo uses fictional seed data and a guest session. Visitors can read the roster, rankings and fight history and simulate a new bout using the actual .NET domain engine without persisting it. All normal mutation endpoints are disabled in demo mode.
+The live site uses [Render with external PostgreSQL](render-neon.yaml) and a dedicated Neon database. Guests can run the .NET simulation engine, but management endpoints reject writes.
+
+For a separate short-lived deployment, the [all-Render Blueprint](render.yaml) creates a free Docker web service and a fresh demo PostgreSQL database.
 
 Deploy with the Blueprint from this repository. Render generates the JWT secret and wires the private database URL. Never point the public demo at an existing club database. The free database expires after 30 days and the web service may sleep after inactivity. Local management mode is unchanged.
 
