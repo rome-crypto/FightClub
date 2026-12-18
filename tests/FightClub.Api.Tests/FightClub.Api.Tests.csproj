@@ -14,4 +14,7 @@
     <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="../../src/FightClub.Api/FightClub.Api.csproj" />
+  </ItemGroup>
 </Project>

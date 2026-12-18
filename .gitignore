@@ -364,3 +364,8 @@ FodyWeavers.xsd
 
 **/bin/
 **/obj/
+
+# Local configuration
+.env
+.env.*
+!.env.example

@@ -27,8 +27,24 @@ public sealed class BoxerConfiguration
 
         builder.Property(x => x.TrainerId);
 
-        builder.OwnsOne(x => x.Statistics);
+        builder.OwnsOne(x => x.Statistics, owned =>
+        {
+            owned.Property(value => value.Wins);
+            owned.Property(value => value.Losses);
+            owned.Property(value => value.Draws);
+            owned.Property(value => value.Knockouts);
+            owned.Property(value => value.TechnicalKnockouts);
+            owned.Property(value => value.KnockoutLosses);
+            owned.Property(value => value.TechnicalKnockoutLosses);
+            owned.Property(value => value.WinStreak);
+            owned.Property(value => value.BestWinStreak);
+            owned.Property(value => value.LastFightDate);
+        });
 
-        builder.OwnsOne(x => x.Ranking);
+        builder.OwnsOne(x => x.Ranking, owned =>
+        {
+            owned.Property(value => value.EloRating);
+            owned.Property(value => value.RankingPoints);
+        });
     }
 }
