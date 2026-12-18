@@ -1,14 +1,14 @@
-﻿using System.Reflection;
-using FightClub.Api.Demo;
-using Microsoft.AspNetCore.RateLimiting;
-using Npgsql;
+﻿using FightClub.Api.Demo;
 using FightClub.Api.Middleware;
 using FightClub.Application;
-using FightClub.Infrastructure;
 using FightClub.Infrastructure.Persistence;
+using FightClub.Infrastructure;
 using FluentValidation.AspNetCore;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi.Models;
+using Npgsql;
+using System.Reflection;
 
 namespace FightClub.Api;
 
