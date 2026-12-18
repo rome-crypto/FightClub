@@ -1,35 +1,29 @@
-name: Docker Compose Validation
+name: Docker Compose smoke test
 
 on:
+  pull_request:
+    branches: [master, dev]
   push:
-    branches:
-      - dev
+    branches: [dev]
+
+permissions:
+  contents: read
 
 jobs:
-
-  docker:
-
+  smoke:
     runs-on: ubuntu-latest
-
+    timeout-minutes: 10
     steps:
-
       - uses: actions/checkout@v4
-
-      - name: Create .env
-        run: |
-          echo "POSTGRES_DB=fightclub" >> .env
-          echo "POSTGRES_USER=postgres" >> .env
-          echo "POSTGRES_PASSWORD=postgres" >> .env
-
-      - name: Build containers
-        run: docker compose build
-
-      - name: Start containers
-        run: docker compose up -d
-
-      - name: Show containers
-        run: docker compose ps
-
-      - name: Stop containers
+      - name: Generate disposable credentials
+        run: sh scripts/init-env.sh
+      - name: Start API and PostgreSQL
+        run: docker compose up -d --build
+      - name: Check health, authentication and fight listing
+        run: sh scripts/smoke.sh
+      - name: Check container status
+        if: failure()
+        run: docker compose ps -a
+      - name: Remove disposable CI data
         if: always()
-        run: docker compose down
+        run: docker compose down -v

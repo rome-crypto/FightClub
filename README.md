@@ -6,6 +6,21 @@
 
 FightClub manages boxers, trainers and bouts. A manager can schedule a fight, run a round-by-round simulation and retrieve the result through the same HTTP API.
 
+## Run locally
+
+Use Docker Compose v2, a POSIX shell and OpenSSL. Run from the repository root with a fresh development database.
+
+```sh
+sh scripts/init-env.sh
+docker compose up --build -d
+```
+
+Open [Swagger UI](http://127.0.0.1:8080/swagger) or [health](http://127.0.0.1:8080/health). The development API applies migrations and creates `admin@fightclub.com` with the generated `ADMIN_PASSWORD` on first use. The setup script refuses to overwrite an existing `.env`.
+
+Run `sh scripts/smoke.sh` with curl and jq to check the database, sign in and list fights. Stop with `docker compose down`. The database volume persists. Changing environment values does not rotate existing database or account passwords.
+
+For pgAdmin, run `docker compose --profile tools up -d` and open [localhost:5050](http://127.0.0.1:5050). Use `admin@example.org` and `PGADMIN_DEFAULT_PASSWORD`. PostgreSQL is accessible inside Compose as `db:5432`.
+
 ## Follow a fight through the code
 
 Start with `POST /api/fights/{id}/execute`. This path shows how the application separates access control, simulation and scoring.
@@ -39,7 +54,7 @@ dotnet test FightClub.slnx --configuration Release --no-build
 
 To focus on the boxing rules, run `dotnet test tests/FightClub.Domain.Tests`.
 
-> Treat the bundled Compose configuration as local development data. Use fresh credentials before starting services and keep database and administration ports private.
+> Upgrading from an older checkout? Treat previously committed credentials as public. Rotate any reused values and back up existing data before switching configuration.
 
 ---
 
@@ -55,4 +70,4 @@ To focus on the boxing rules, run `dotnet test tests/FightClub.Domain.Tests`.
 - [Сервис симуляции](src/FightClub.Application/Services/FightSimulationService.cs) загружает участников, проводит бой и сохраняет результат.
 - [Тесты правил](tests/FightClub.Domain.Tests/Policies/) показывают, когда заканчивается поединок и как меняется рейтинг Эло.
 
-Для проверки доменной логики выполните `dotnet test tests/FightClub.Domain.Tests` из корня проекта. [Команды сборки всего решения](#build-and-test) приведены выше. Перед запуском сервисов замените пароли из примера и ограничьте доступ к портам базы данных и панели администрирования.
+Для проверки доменной логики выполните `dotnet test tests/FightClub.Domain.Tests` из корня проекта. [Команды сборки всего решения](#build-and-test) приведены выше. [Локальный запуск](#run-locally) создаёт отдельные пароли для новой БД и администратора. Если раньше использовали пароли из репозитория, смените их в самих сервисах.

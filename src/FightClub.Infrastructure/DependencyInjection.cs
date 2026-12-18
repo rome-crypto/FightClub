@@ -20,6 +20,17 @@ public static class DependencyInjection
         this IServiceCollection services,
         IConfiguration configuration)
     {
+        if (string.IsNullOrWhiteSpace(configuration.GetConnectionString("Default")))
+        {
+            throw new InvalidOperationException("Set ConnectionStrings__Default before starting the API.");
+        }
+
+        string? key = configuration["JwtOptions:SecretKey"];
+        if (string.IsNullOrWhiteSpace(key) || Encoding.UTF8.GetByteCount(key) < 32)
+        {
+            throw new InvalidOperationException("Set JwtOptions__SecretKey to at least 32 bytes.");
+        }
+
         // Database
         services.AddDbContext<FightClubDbContext>(options =>
         {

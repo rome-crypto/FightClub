@@ -8,7 +8,6 @@ namespace FightClub.Infrastructure.Persistence;
 public static class SeedData
 {
     private const string AdminEmail = "admin@fightclub.com";
-    private const string AdminPassword = "Admin123!";
 
     public static async Task InitializeAsync(IServiceProvider serviceProvider)
     {
@@ -19,7 +18,12 @@ public static class SeedData
         try
         {
             await SeedRolesAsync(context);
-            await SeedAdminUserAsync(context);
+            var config = scope.ServiceProvider.GetRequiredService<Microsoft.Extensions.Configuration.IConfiguration>();
+            string? password = config["Seed:AdminPassword"];
+            if (!string.IsNullOrWhiteSpace(password))
+            {
+                await SeedAdminUserAsync(context, password);
+            }
 
             logger.LogInformation("Database seeded successfully");
         }
@@ -48,14 +52,14 @@ public static class SeedData
         await context.SaveChangesAsync();
     }
 
-    private static async Task SeedAdminUserAsync(FightClubDbContext context)
+    private static async Task SeedAdminUserAsync(FightClubDbContext context, string password)
     {
         if (await context.Users.AnyAsync(u => u.Email == AdminEmail))
         {
             return;
         }
 
-        var passwordHash = BCrypt.Net.BCrypt.HashPassword(AdminPassword, 12);
+        var passwordHash = BCrypt.Net.BCrypt.HashPassword(password, 12);
 
         var admin = new User(
             "admin",

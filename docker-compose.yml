@@ -1,67 +1,44 @@
 services:
-
   api:
-    container_name: fightclub.api
-
     build:
       context: .
       dockerfile: src/FightClub.Api/Dockerfile
-
-    env_file:
-      - .env
-
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__Default: "Host=db;Database=${POSTGRES_DB:-fightclub};Username=${POSTGRES_USER:-postgres};Password=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}"
+      JwtOptions__SecretKey: ${JWT_SECRET_KEY:?Set JWT_SECRET_KEY}
+      Seed__AdminPassword: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD}
     ports:
-      - "8080:8080"
-
+      - "127.0.0.1:8080:8080"
     depends_on:
       db:
         condition: service_healthy
-
-    networks:
-      - fightclub-net
-
 
   db:
-    container_name: fightclub.db
     image: postgres:16
-    restart: always
-
-    env_file:
-      - .env
-
-    ports:
-      - "5432:5432"
-
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-fightclub}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
     volumes:
       - fightclub_pgdata:/var/lib/postgresql/data
-
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER}"]
-      interval: 5s
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 3s
       timeout: 5s
-      retries: 10
-
-    networks:
-      - fightclub-net
-
+      retries: 20
 
   pgadmin:
-    container_name: fightclub.pgadmin
+    profiles: [tools]
     image: dpage/pgadmin4
-    env_file:
-      - .env
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL:-admin@example.org}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD:-}
     ports:
-      - "5050:80"
+      - "127.0.0.1:5050:80"
     depends_on:
       db:
         condition: service_healthy
-    networks:
-      - fightclub-net
-
 
 volumes:
   fightclub_pgdata:
-
-networks:
-  fightclub-net:
-    driver: bridge
