@@ -265,6 +265,11 @@ public class Fight : AggregateRoot
             throw new DomainException("Fight outcome is not finished");
         }
 
+        if (outcome.WinnerId is Guid winner && winner != BoxerAId && winner != BoxerBId)
+        {
+            throw new DomainException("The winner must be a participant of this fight.");
+        }
+
         WinnerId = outcome.WinnerId;
         EndType = outcome.EndType;
         Status = FightStatus.Finished;
