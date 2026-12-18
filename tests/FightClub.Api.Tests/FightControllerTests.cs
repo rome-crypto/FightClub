@@ -1,4 +1,4 @@
-using FightClub.Api.Controllers;
+﻿using FightClub.Api.Controllers;
 using FightClub.Application.Interfaces;
 using Microsoft.AspNetCore.Mvc;
 
