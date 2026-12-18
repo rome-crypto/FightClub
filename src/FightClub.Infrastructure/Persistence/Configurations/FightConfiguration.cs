@@ -39,6 +39,7 @@ public sealed class FightConfiguration
             round.WithOwner();
 
             round.HasKey(x => x.Id);
+            round.Property(x => x.Id).ValueGeneratedNever();
 
             round.Property(x => x.Number);
             round.Property(x => x.ScoreA);

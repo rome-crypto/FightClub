@@ -21,6 +21,8 @@ jobs:
         run: docker compose up -d --build
       - name: Check health, authentication and fight listing
         run: sh scripts/smoke.sh
+      - name: Simulate a bout and verify persisted results
+        run: sh scripts/demo.sh
       - name: Check container status
         if: failure()
         run: |
