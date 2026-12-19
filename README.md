@@ -10,6 +10,10 @@ FightClub manages boxers, trainers and bouts. A manager can schedule a fight, ru
 
 [Open FightClub](https://fightclub-portfolio-cv7m.onrender.com/) · [Health check](https://fightclub-portfolio-cv7m.onrender.com/health)
 
+See the [fight desk design notes](docs/design.md) for the UI references, layout and accessibility decisions.
+
+![FightClub overview with the next bout, recent results and Elo leaderboard](docs/fight-desk.png)
+
 Select **Enter public demo**, browse the fictional roster, then choose **Try a simulation**. Pick two different boxers and press **Simulate**. Compare the round scores, then reopen **Fights**: the simulation is never added to shared history.
 
 The free Render service may sleep between visits. Allow time for a cold start on the first request. No account is required.
