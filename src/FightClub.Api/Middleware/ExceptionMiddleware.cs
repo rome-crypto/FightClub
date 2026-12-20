@@ -25,9 +25,8 @@ public partial class ExceptionMiddleware(RequestDelegate next, ILogger<Exception
 
             context.Response.StatusCode = ex switch
             {
-                NotFoundException => 404,
+                AppException applicationError => applicationError.StatusCode,
                 DomainException => 400,
-                AppException => 400,
                 _ => 500
             };
 

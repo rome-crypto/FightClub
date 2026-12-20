@@ -67,13 +67,7 @@ public sealed class AuthService(
             .Include(u => u.Roles)
             .ThenInclude(ur => ur.Role)
             .FirstOrDefaultAsync(cancellationToken)
-            ?? throw new Exception("Invalid email or password");
-
-        // Проверяем активен ли пользователь
-        if (!user.IsActive)
-        {
-            throw new Exception("User account is deactivated");
-        }
+            ?? throw new LoginRejectedException();
 
         // Проверяем пароль
         var isValidPassword = _passwordHasher.VerifyPassword(
@@ -82,7 +76,12 @@ public sealed class AuthService(
 
         if (!isValidPassword)
         {
-            throw new Exception("Invalid email or password");
+            throw new LoginRejectedException();
+        }
+
+        if (!user.IsActive)
+        {
+            throw new LoginRejectedException(deactivated: true);
         }
 
         // Генерируем токены
