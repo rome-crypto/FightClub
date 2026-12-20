@@ -6,6 +6,38 @@
 
 FightClub manages boxers, trainers and bouts. A manager can schedule a fight, run a round-by-round simulation and retrieve the result through the same HTTP API.
 
+## Live Demo
+
+[Open FightClub](https://fightclub-portfolio-cv7m.onrender.com/) · [Health check](https://fightclub-portfolio-cv7m.onrender.com/health)
+
+See the [fight desk design notes](docs/design.md) for the UI references, layout and accessibility decisions.
+
+![FightClub overview with the next bout, recent results and Elo leaderboard](docs/fight-desk.png)
+
+Select **Enter public demo**, browse the fictional roster, then choose **Try a simulation**. Pick two different boxers and press **Simulate**. Compare the round scores, then reopen **Fights**: the simulation is never added to shared history.
+
+The free Render service may sleep between visits. Allow time for a cold start on the first request. No account is required.
+
+## Public portfolio deployment
+
+The live site uses [Render with external PostgreSQL](render-neon.yaml) and a dedicated Neon database. Guests can run the .NET simulation engine, but management endpoints reject writes.
+
+For a separate short-lived deployment, the [all-Render Blueprint](render.yaml) creates a free Docker web service and a fresh demo PostgreSQL database.
+
+Deploy with the Blueprint from this repository. Render generates the JWT secret and wires the private database URL. Never point the public demo at an existing club database. The free database expires after 30 days and the web service may sleep after inactivity. Local management mode is unchanged.
+
+### Long-lived free hosting alternatives
+
+- [External PostgreSQL Blueprint](render-neon.yaml): a free Render web service using an existing PostgreSQL connection URI supplied privately during deployment. A free-tier Neon project is one option; use a dedicated database and a TLS connection. No database or credentials are provisioned by this Blueprint.
+- Self-hosted public demo: use a separate Compose project and expose only its HTTP port through a reverse proxy or Tailscale Funnel. PostgreSQL stays on the private Docker network.
+
+```sh
+sh scripts/init-env.sh  # only when .env does not already exist
+docker compose -p fightclub-public -f docker-compose.yml -f compose.public-demo.yml up --build -d
+```
+
+Open [the demo](http://127.0.0.1:8080/health) to check readiness before enabling a public tunnel. Do not share the database port or a local management-mode API. The Compose project has a separate persistent database volume. Stop any other process using port 8080 before starting it.
+
 ## Run locally
 
 Use Docker Compose v2, a POSIX shell and OpenSSL. Run from the repository root with a fresh development database.
