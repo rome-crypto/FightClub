@@ -35,7 +35,7 @@ public sealed class AuthService(
 
         if (emailExists)
         {
-            throw new Exception("User with this email already exists");
+            throw new AuthException("User with this email already exists", HttpStatusCode.Conflict);
         }
 
         // Хешируем пароль
@@ -49,7 +49,6 @@ public sealed class AuthService(
             passwordHash);
 
         await _userRepository.AddAsync(user, cancellationToken);
-        await _userRepository.SaveChangesAsync(cancellationToken);
 
         // Генерируем токены
         return await GenerateAuthResponse(user, cancellationToken);
@@ -67,13 +66,7 @@ public sealed class AuthService(
             .Include(u => u.Roles)
             .ThenInclude(ur => ur.Role)
             .FirstOrDefaultAsync(cancellationToken)
-            ?? throw new Exception("Invalid email or password");
-
-        // Проверяем активен ли пользователь
-        if (!user.IsActive)
-        {
-            throw new Exception("User account is deactivated");
-        }
+            ?? throw new AuthException("Invalid email or password", HttpStatusCode.Unauthorized);
 
         // Проверяем пароль
         var isValidPassword = _passwordHasher.VerifyPassword(
@@ -82,7 +75,12 @@ public sealed class AuthService(
 
         if (!isValidPassword)
         {
-            throw new Exception("Invalid email or password");
+            throw new AuthException("Invalid email or password", HttpStatusCode.Unauthorized);
+        }
+
+        if (!user.IsActive)
+        {
+            throw new AuthException("User account is deactivated", HttpStatusCode.Forbidden);
         }
 
         // Генерируем токены
@@ -97,31 +95,37 @@ public sealed class AuthService(
         RefreshToken? refreshToken = await _refreshTokenRepository
             .Query(new RefreshTokenByTokenSpecification(refreshTokenDto.RefreshToken))
             .Include(rt => rt.User)
+            .ThenInclude(user => user.Roles)
+            .ThenInclude(userRole => userRole.Role)
             .FirstOrDefaultAsync(cancellationToken)
-            ?? throw new Exception("Invalid refresh token");
+            ?? throw new AuthException("Invalid refresh token", HttpStatusCode.Unauthorized);
 
         // Проверяем что токен активен (не истек и не отозван)
         if (!refreshToken.IsActive)
         {
-            throw new Exception("Refresh token is expired or revoked");
+            throw new AuthException("Refresh token is expired or revoked", HttpStatusCode.Unauthorized);
         }
 
         // Проверяем что пользователь активен
-        User? user = await _userRepository.GetByIdAsync(refreshToken.UserId, cancellationToken);
+        User user = refreshToken.User;
 
-        if (user == null || !user.IsActive)
+        if (!user.IsActive)
         {
-            throw new Exception("User account is deactivated");
+            throw new AuthException("User account is deactivated", HttpStatusCode.Forbidden);
         }
 
         // Отзываем старый refresh token
         // Почему отзываем: refresh token rotation - каждый refresh token можно использовать только раз
         // Это защищает от replay attacks
         refreshToken.Revoke(DateTime.UtcNow);
-        _refreshTokenRepository.Update(refreshToken);
-
-        // Генерируем новые токены
-        return await GenerateAuthResponse(user, cancellationToken);
+        try
+        {
+            return await GenerateAuthResponse(user, cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new AuthException("Refresh token is expired or revoked", HttpStatusCode.Unauthorized);
+        }
     }
 
     public async Task RevokeTokenAsync(
@@ -131,16 +135,22 @@ public sealed class AuthService(
         RefreshToken token = await _refreshTokenRepository
             .Query(new RefreshTokenByTokenSpecification(refreshToken))
             .FirstOrDefaultAsync(cancellationToken)
-            ?? throw new Exception("Invalid refresh token");
+            ?? throw new AuthException("Invalid refresh token", HttpStatusCode.Unauthorized);
 
         if (!token.IsActive)
         {
-            throw new Exception("Refresh token is already revoked or expired");
+            throw new AuthException("Refresh token is already revoked or expired", HttpStatusCode.Unauthorized);
         }
 
         token.Revoke(DateTime.UtcNow);
-        _refreshTokenRepository.Update(token);
-        await _refreshTokenRepository.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await _refreshTokenRepository.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new AuthException("Refresh token is already revoked or expired", HttpStatusCode.Unauthorized);
+        }
     }
 
     // Приватный метод для генерации токенов
