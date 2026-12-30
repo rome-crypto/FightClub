@@ -1,7 +1,11 @@
-﻿using FightClub.Application.Interfaces;
+﻿using System.Net;
+using FightClub.Application.Exceptions;
+using FightClub.Application.Interfaces;
 using FightClub.Application.Specifications.Common;
 using FightClub.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
+
 namespace FightClub.Infrastructure.Repositories;
 
 public class Repository<T>(FightClubDbContext context)
@@ -27,7 +31,18 @@ public class Repository<T>(FightClubDbContext context)
 
     public async Task SaveChangesAsync(CancellationToken cancellationToken = default)
     {
-        await _context.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await _context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException
+        {
+            SqlState: PostgresErrorCodes.UniqueViolation,
+            ConstraintName: "IX_Users_Email"
+        })
+        {
+            throw new AuthException("User with this email already exists", HttpStatusCode.Conflict);
+        }
     }
 
     public void Update(T entity)

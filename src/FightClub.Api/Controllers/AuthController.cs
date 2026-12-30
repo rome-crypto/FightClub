@@ -2,6 +2,7 @@
 using FightClub.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace FightClub.Api.Controllers;
 
@@ -28,6 +29,8 @@ namespace FightClub.Api.Controllers;
 [Route("api/auth")]
 public class AuthController(IAuthService authService) : ControllerBase
 {
+    internal const string CredentialRateLimitPolicy = "credentials";
+
     private readonly IAuthService _authService = authService;
 
     /// <summary>
@@ -38,7 +41,7 @@ public class AuthController(IAuthService authService) : ControllerBase
     /// 
     /// Требования к паролю:
     /// - Минимум 6 символов
-    /// - Максимум 100 символов
+    /// - Максимум 72 байта в UTF-8
     /// - Как минимум одна буква (A-Z или a-z)
     /// - Как минимум одна цифра (0-9)
     /// 
@@ -62,11 +65,13 @@ public class AuthController(IAuthService authService) : ControllerBase
     /// Коды ошибок:
     /// - 400 Bad Request: Ошибка валидации (неверный email, слабый пароль и т.д.)
     /// - 409 Conflict: Пользователь с таким email уже существует
+    /// - 429 Too Many Requests: Превышен лимит запросов
     /// </remarks>
     /// <param name="registerDto">Данные для регистрации</param>
     /// <param name="cancellationToken">Токен отмены</param>
     /// <returns>Токены доступа (access + refresh)</returns>
     [HttpPost("register")]
+    [EnableRateLimiting(CredentialRateLimitPolicy)]
     [AllowAnonymous]
     public async Task<ActionResult<AuthResponseDto>> Register([FromBody] RegisterDto registerDto, CancellationToken cancellationToken)
     {
@@ -100,6 +105,7 @@ public class AuthController(IAuthService authService) : ControllerBase
     /// - 400 Bad Request: Ошибка валидации
     /// - 401 Unauthorized: Неверный email или пароль
     /// - 403 Forbidden: Учётная запись деактивирована
+    /// - 429 Too Many Requests: Превышен лимит запросов
     /// 
     /// Примечание: Возвращается одинаковый код для неверного email/пароля,
     /// чтобы предотвратить перебор (enumeration attacks).
@@ -108,6 +114,7 @@ public class AuthController(IAuthService authService) : ControllerBase
     /// <param name="cancellationToken">Токен отмены</param>
     /// <returns>Токены доступа (access + refresh)</returns>
     [HttpPost("login")]
+    [EnableRateLimiting(CredentialRateLimitPolicy)]
     [AllowAnonymous]
     public async Task<ActionResult<AuthResponseDto>> Login([FromBody] LoginDto loginDto, CancellationToken cancellationToken)
     {

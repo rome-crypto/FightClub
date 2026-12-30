@@ -92,7 +92,7 @@ In the default branch's management API, all routes below require authentication.
 
 ## Build and test
 
-The projects currently target [.NET 9](Directory.Build.props). [CI](.github/workflows/ci.yml) uses the .NET 10 SDK for the solution format; install the .NET 9 runtime as well for local tests. See [Microsoft's .NET support policy](https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core) when planning a runtime upgrade. From the repository root, run the same build and test commands as CI.
+Use the [.NET 10 LTS SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) from the repository root to reproduce the [CI build and tests](.github/workflows/ci.yml).
 
 ```sh
 dotnet restore FightClub.slnx
@@ -112,6 +112,8 @@ The examples verify different behaviours; a successful build alone does not demo
 | [Local demo script](scripts/demo.sh) | A new bout finishes after three rounds, totals match the recorded scores, the second execution returns 400 and each boxer's record contains one result. |
 | [Public demo](#live-demo) | Guest dashboard opens and a three-round unsaved scorecard is displayed. The demo exercise does not require the administrator login. |
 | [CI workflow](.github/workflows/ci.yml) | Restore, Release build, tests, formatting and Docker image build. |
+
+Run `python3 scripts/verify-auth.py` after the Release build to exercise registration, login, concurrent refresh, server-side role checks and throttling against a disposable PostgreSQL cluster. It requires Python 3 and local PostgreSQL server binaries. Set `PG_BINDIR` if `pg_config --bindir` does not point to the server binaries.
 
 Recorded verification: [default branch build/test run](https://github.com/rome-crypto/FightClub/actions/runs/50234647351) and [public-demo integration/browser job](https://github.com/rome-crypto/FightClub/actions/runs/50235883110/job/154936656807) refer to their respective commits. The hosted guest walkthrough was manually checked on 2026-12-27. These are historical results rather than an uptime or latest-commit guarantee.
 

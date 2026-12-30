@@ -1,4 +1,5 @@
-﻿using FightClub.Application.DTOs.Auth;
+﻿using System.Text;
+using FightClub.Application.DTOs.Auth;
 using FluentValidation;
 
 namespace FightClub.Application.Validators.Auth;
@@ -24,9 +25,11 @@ public sealed class RegisterDtoValidator : AbstractValidator<RegisterDto>
 
         // Password валидация
         RuleFor(x => x.Password)
+            .Cascade(CascadeMode.Stop)
             .NotEmpty().WithMessage("Password is required")
             .MinimumLength(6).WithMessage("Password must be at least 6 characters")
-            .MaximumLength(100).WithMessage("Password must not exceed 100 characters")
+            .Must(password => Encoding.UTF8.GetByteCount(password) <= 72)
+                .WithMessage("Password must not exceed 72 bytes in UTF-8")
             // Почему Must: требуем сложный пароль (буква + цифра минимум)
             // Это базовая защита от weak passwords типа "123456"
             .Must(password => password.Any(char.IsDigit))

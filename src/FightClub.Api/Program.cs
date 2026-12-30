@@ -1,9 +1,12 @@
 ﻿using System.Reflection;
+using System.Threading.RateLimiting;
+using FightClub.Api.Controllers;
 using FightClub.Api.Middleware;
 using FightClub.Application;
 using FightClub.Infrastructure;
 using FightClub.Infrastructure.Persistence;
 using FluentValidation.AspNetCore;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi.Models;
 
@@ -21,6 +24,19 @@ public class Program
         // FluentValidation
         builder.Services
             .AddFluentValidationAutoValidation();
+
+        builder.Services.AddRateLimiter(options =>
+        {
+            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            options.AddPolicy(AuthController.CredentialRateLimitPolicy, context =>
+                RateLimitPartition.GetFixedWindowLimiter(
+                    context.Connection.RemoteIpAddress?.MapToIPv6().ToString() ?? "unknown",
+                    _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = 12,
+                        Window = TimeSpan.FromMinutes(1)
+                    }));
+        });
 
         // Swagger
         builder.Services.AddEndpointsApiExplorer();
@@ -105,6 +121,8 @@ public class Program
 
         app.MapHealthChecks("/health");
 
+        app.UseRouting();
+        app.UseRateLimiter();
         app.UseAuthentication();
         app.UseAuthorization();
 
